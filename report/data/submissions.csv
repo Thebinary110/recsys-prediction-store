@@ -1,0 +1,14 @@
+date,file,change,labels,blend_key,public
+2026-11-13,lgb3,"LightGBM, one seed",hard,,0.83096
+2026-11-13,bl1,"Four-model blend, one seed each",hard,bl1,0.83417
+2026-11-14,eb4,"Distilled students only (leaky teacher)",invalid,,0.83339
+2026-11-15,eb5,"Half bl1, half distilled students",mixed,,0.83437
+2026-11-15,candA,"bl1 with seed bags",hard,candA,0.83443
+2026-11-16,candT,"Tuned XGBoost in the main slot",hard,candT,0.83451
+2026-11-16,candTB,"Half candT, half distilled seed bags",mixed,candTB,0.83454
+2026-11-17,candTB_novec,"Raw vector dimensions dropped",mixed,candTB_novec,0.83459
+2026-11-21,candW,"Blend weights fitted on 27 Oct",mixed,candW,0.83468
+2026-11-21,candWH,"HistGBM seed bag added",mixed,candWH,0.83474
+2026-11-21,candWHL,"Per-row log-odds blend replaces test ranks",mixed,candWH,0.83474
+2026-11-22,candWHA_tl2h,"AutoGluon stack added (partial, 2 h refit)",mixed,candWHA,0.83481
+2026-11-22,candWHA,"AutoGluon stack added (full)",mixed,candWHA,0.83483

@@ -1,0 +1,585 @@
+<html><head><meta charset='utf-8'><style>
+    @page { size: A4; margin: 14mm 15mm; }
+    body { font-family: 'DejaVu Serif', Georgia, serif; font-size: 9.2pt; line-height: 1.32; color: #111; }
+    h1 { font-size: 14pt; margin: 0 0 6pt 0; } h2 { font-size: 11pt; margin: 9pt 0 4pt 0; }
+    p { margin: 3pt 0; text-align: justify; }
+    table { border-collapse: collapse; margin: 4pt 0 6pt 0; font-size: 8.2pt; width: 100%; page-break-inside: avoid; }
+    tr { page-break-inside: avoid; }
+    th, td { border-bottom: 0.5pt solid #999; padding: 1.5pt 4pt; text-align: right; white-space: nowrap; }
+    th:first-child, td:first-child { text-align: left; }
+    th { border-bottom: 1pt solid #333; white-space: normal; vertical-align: bottom; }
+    img { width: 100%; margin: 2pt 0 0 0; display: block; page-break-inside: avoid; }
+    h2 { page-break-after: avoid; }
+    em { font-size: 8.4pt; }
+    li { margin: 1pt 0; }
+    code { font-family: 'DejaVu Sans Mono', monospace; font-size: 8pt; }
+    td.w, th.w { white-space: normal; text-align: left; }
+    </style></head><body><h1>Row-only watch prediction for the ShareChat RecSys Challenge: methods of the eligible track</h1>
+<p><em>Scope: only the submissions that score each row from that row alone. The cross-row track is left out, except where it supplies training targets (Section 6). Every score is ROC-AUC. Validation numbers were recomputed for this report from the saved fold predictions (<code>report/metrics.py</code>); public scores are those returned for our own submissions.</em></p>
+<h2>1. Summary</h2>
+<p>The final eligible file, <code>candWHA</code>, scores <strong>0.83483</strong> on the public leaderboard, against 0.83417 for the first row-only blend. It is a weighted mean, in log-odds and per row, of seven members: a tuned XGBoost, a HistGBM, an AutoGluon stack, an MLP and three distilled students. Every member reads the features of one row plus lookup tables learned from training labels; none reads another row of the scored file. On validation the final blend is +0.00082 to +0.00103 above the first blend, with request-level bootstrap intervals clear of zero on all three folds.</p>
+<p>One point needs the host's ruling. Three members (30% of the weight) are trained on soft targets from a teacher that sees cross-row features of the <em>training</em> file. Their inference is row-only, but training-time targets of this kind were never ruled on. The last submitted file with labels only is <code>candT</code> (0.83451). Removing the distilled members from the final blend costs 0.00012 to 0.00023 on validation (Table 4).</p>
+<p><strong>Table 1. The three reference files: validation AUC by fold and public score.</strong></p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Training targets</th>
+<th>27 Oct</th>
+<th>28 Oct</th>
+<th>Gap fold</th>
+<th>Public</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>candWHA</code> (final)</td>
+<td>labels + teacher targets</td>
+<td>0.83790</td>
+<td>0.84017</td>
+<td>0.83910</td>
+<td><strong>0.83483</strong></td>
+</tr>
+<tr>
+<td><code>candT</code></td>
+<td>labels only</td>
+<td>0.83706</td>
+<td>0.83949</td>
+<td>0.83839</td>
+<td>0.83451</td>
+</tr>
+<tr>
+<td><code>bl1</code> (first blend)</td>
+<td>labels only</td>
+<td>0.83688</td>
+<td>0.83934</td>
+<td>0.83807</td>
+<td>0.83417</td>
+</tr>
+</tbody>
+</table>
+<h2>2. Task, data and the eligibility rule</h2>
+<p>The task is to predict the probability that a user watches a video post. Training data are 1,537,638 rows from 25 Oct 18:00 to 28 Oct 18:00; the test file has 1,037,090 rows from 28 to 31 Oct. There are 624 masked columns, including 14 vectors of 32 dimensions (7 on the user side, 7 on the post side), and about 5% of rows are watched. The public leaderboard uses 40% of the test rows.</p>
+<p>The host scores every row independently when reproducing a solution. Its clarifications in the competition forum set the line used here: features derived from <code>request_id</code> (rows per request, aggregates or ranks within a request) are not allowed; user and item statistics computed from training data only are allowed, including out-of-fold statistics within train. We read this as: nothing may be counted across rows of the scored file.</p>
+<h2>3. Validation protocol</h2>
+<p>Folds follow time, because the test period starts where training ends. The gap fold skips a day to imitate the distance between training and the later test days.</p>
+<p><strong>Table 2. Validation folds.</strong> <em>For the 28 Oct and gap folds, 20% of requests form a lockbox that is left out of every comparison.</em></p>
+<table>
+<thead>
+<tr>
+<th>Fold</th>
+<th>Training days</th>
+<th>Training rows</th>
+<th>Validation day</th>
+<th>Rows scored</th>
+<th>Watch rate</th>
+<th>Rows with an unseen post</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>27 Oct</td>
+<td>25-26 Oct</td>
+<td>523,579</td>
+<td>27 Oct</td>
+<td>521,118</td>
+<td>4.95%</td>
+<td>12.5%</td>
+</tr>
+<tr>
+<td>28 Oct</td>
+<td>25-27 Oct</td>
+<td>1,044,697</td>
+<td>28 Oct</td>
+<td>394,880</td>
+<td>4.83%</td>
+<td>9.4%</td>
+</tr>
+<tr>
+<td>gap fold</td>
+<td>25-26 Oct</td>
+<td>523,579</td>
+<td>28 Oct</td>
+<td>394,880</td>
+<td>4.83%</td>
+<td>20.0%</td>
+</tr>
+</tbody>
+</table>
+<p>Until 16 Nov a change was judged on the two day-folds. From 17 Nov it was screened on one seed and kept only if a three-seed run raised the blend on every fold, with the lower end of a 95% interval above zero; the two exceptions are named in Section 7. Intervals come from a paired bootstrap that resamples whole requests (300 resamples in this report). The unseen-post segment must not get worse. An accepted change was then scored once on the lockbox. A single-model gain above 0.002 triggered a leak audit before any verdict. On a 30-50% public share, the difference between two similar blends has a standard deviation of about 0.00004-0.00006, so public steps below 0.0001 are not evidence by themselves.</p>
+<h2>4. Features</h2>
+<p>All features are functions of one row, or of that row's ids looked up in tables built from training labels.</p>
+<ul>
+<li><strong>Row table.</strong> Numeric columns as float32; each vector expanded to 32 columns; string ids mapped to integer codes with the vocabulary taken from train; the timestamp split into hour, minute of day and weekday. 603 raw columns enter the models.</li>
+<li><strong>Vector similarities.</strong> Norms of the 14 vectors plus dot product and cosine for all 91 pairs: 196 columns. These carry about 27% of the tree model's gain and are worth +0.007 to +0.008 AUC at every training size (Figure 5).</li>
+<li><strong>Training-only lookups.</strong> Smoothed target encodings (prior 30) and log history counts for 12 id columns: 24 columns. A training row on day d uses labels from days before d only; test rows use all training days. They carry under 1% of model gain.</li>
+<li><strong>Dropped.</strong> The user id code (a frequency rank, unseen for 93% of test rows), raw post and creator ids, and, in the tree members of the final blend, the 448 raw vector dimensions: with the similarities present they only diluted column sampling.</li>
+</ul>
+<h2>5. Models and blend</h2>
+<p><strong>Table 3. Members of the final blend: seed-bag validation AUC by fold.</strong> <em>XGBoost members stop early on the validation day and are refitted on all four days for 1.15 times the best round count.</em></p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Targets</th>
+<th>Seeds</th>
+<th>Weight</th>
+<th>27 Oct</th>
+<th>28 Oct</th>
+<th>Gap fold</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>XGBoost (tuned)</td>
+<td>labels</td>
+<td>3</td>
+<td>0.25</td>
+<td>0.83710</td>
+<td>0.83954</td>
+<td>0.83852</td>
+</tr>
+<tr>
+<td>HistGBM</td>
+<td>labels</td>
+<td>3</td>
+<td>0.20</td>
+<td>0.83621</td>
+<td>0.83875</td>
+<td>0.83752</td>
+</tr>
+<tr>
+<td>AutoGluon stack</td>
+<td>labels</td>
+<td>1</td>
+<td>0.20</td>
+<td>0.83679</td>
+<td>0.83942</td>
+<td>0.83806</td>
+</tr>
+<tr>
+<td>MLP</td>
+<td>labels</td>
+<td>8</td>
+<td>0.05</td>
+<td>0.83020</td>
+<td>0.83285</td>
+<td>0.83000</td>
+</tr>
+<tr>
+<td>Distilled XGBoost</td>
+<td>0.75 teacher + 0.25 label</td>
+<td>3</td>
+<td>0.15</td>
+<td>0.83702</td>
+<td>0.83975</td>
+<td>0.83844</td>
+</tr>
+<tr>
+<td>Distilled XGBoost d10</td>
+<td>0.75 teacher + 0.25 label</td>
+<td>3</td>
+<td>0.05</td>
+<td>0.83683</td>
+<td>0.83958</td>
+<td>0.83829</td>
+</tr>
+<tr>
+<td>Distilled MLP</td>
+<td>0.75 teacher + 0.25 label</td>
+<td>8</td>
+<td>0.10</td>
+<td>0.83333</td>
+<td>0.83638</td>
+<td>0.83350</td>
+</tr>
+<tr>
+<td><strong>Blend</strong></td>
+<td></td>
+<td></td>
+<td>1.00</td>
+<td><strong>0.83790</strong></td>
+<td><strong>0.84017</strong></td>
+<td><strong>0.83910</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Settings:</p>
+<ul>
+<li><strong>XGBoost (tuned):</strong> depth 8, learning rate 0.03, min child weight 200, column sample 0.4, L2 20, L1 2.</li>
+<li><strong>HistGBM:</strong> 255 leaves, min leaf 200, L2 20, feature sample 0.4, early stop on 10% of training rows.</li>
+<li><strong>AutoGluon stack:</strong> 5 request-grouped bag folds; LightGBM, LightGBM-XT, CatBoost, XGBoost, ExtraTrees on two levels.</li>
+<li><strong>MLP:</strong> quantile-normal inputs, embeddings for low-cardinality ids, 1024-1024-512 trunk, dropout 0.3.</li>
+<li><strong>Distilled XGBoost:</strong> depth 8, learning rate 0.03, min child weight 50.</li>
+<li><strong>Distilled XGBoost d10:</strong> depth 10, learning rate 0.02, column sample 0.2.</li>
+<li><strong>Distilled MLP:</strong> same network as the MLP.</li>
+</ul>
+<p><img src="fig_members.png" alt="Member AUC by fold and blend weights"></p>
+<p><em>Figure 1. Left: validation AUC of each member's seed bag and of the final blend on the three folds. Right: blend weights; hatched bars are the distilled students.</em></p>
+<p>The blend converts each member's probability to log-odds, averages over seeds, takes the weighted mean and maps back with a sigmoid. No rank or normalisation over the test file is used, so a row's score does not change when other rows are added or removed; the build script checks this by rescoring a shuffled subset. Against rank averaging the log-odds blend differs by +0.00001 (28 Oct) and +0.00003 (gap fold). Weights were fitted on 27 Oct by a coordinate search on a 0.05 grid and checked on the other two folds, so 27 Oct blend numbers from <code>candW</code> onwards are in-sample for the weights.</p>
+<h2>6. Training-time distillation and its eligibility status</h2>
+<p>The three distilled members copy a teacher: an XGBoost model on the row features plus label-free cross-row features of the training file (request size, user timelines, post counters). Teacher targets are forward-chained: the target for a row of day D in user group k comes from a model fitted on days before D and on the other user groups of day D. A student is trained on 0.75 x teacher probability + 0.25 x label and uses row features only, in training and at inference. No cross-row quantity is computed on the test file.</p>
+<p>An earlier version built teacher folds over all days including the validation day. Its validation scores were inflated (0.841) and its public score fell below <code>bl1</code> (<code>eb4</code>, 0.83339); those numbers were withdrawn and the teacher rebuilt as described above.</p>
+<p><strong>Table 4. What distillation adds to the final blend: AUC difference in units of 0.0001, with 95% interval.</strong> <em>"Hard-label blend" keeps the four non-distilled members at their final weights, rescaled to sum to one.</em></p>
+<table>
+<thead>
+<tr>
+<th>Comparison</th>
+<th>27 Oct</th>
+<th>28 Oct</th>
+<th>Gap fold</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Final blend minus hard-label blend</td>
+<td>+1.6 [+0.7, +2.6]</td>
+<td>+2.3 [+1.3, +3.4]</td>
+<td>+1.2 [+0.2, +2.2]</td>
+</tr>
+<tr>
+<td>Hard-label blend minus <code>candT</code></td>
+<td>+6.8 [+4.4, +9.2]</td>
+<td>+4.5 [+2.2, +7.0]</td>
+<td>+5.9 [+3.5, +8.7]</td>
+</tr>
+</tbody>
+</table>
+<p>The host has not said whether cross-row information used only to build training targets is prize-eligible. If it is not, the fallback is <code>candT</code> as submitted, or a rebuild of the final blend without the three students.</p>
+<h2>7. Results</h2>
+<p><strong>Table 5. Eligible-track submissions in order, 13 to 22 Nov.</strong> <em>Targets: labels = hard labels only; mixed = some members trained on teacher targets. Validation columns show the corresponding blend on non-lockbox rows; "same" = validation blend unchanged from the row above.</em></p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Change</th>
+<th>Targets</th>
+<th>27 Oct</th>
+<th>28 Oct</th>
+<th>Gap fold</th>
+<th>Public</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>lgb3</code></td>
+<td>LightGBM, one seed</td>
+<td>labels</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>0.83096</td>
+</tr>
+<tr>
+<td><code>bl1</code></td>
+<td>Four-model blend, one seed each</td>
+<td>labels</td>
+<td>0.83688</td>
+<td>0.83934</td>
+<td>0.83807</td>
+<td>0.83417</td>
+</tr>
+<tr>
+<td><code>eb4</code></td>
+<td>Distilled students only (leaky teacher)</td>
+<td>leaky</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>0.83339</td>
+</tr>
+<tr>
+<td><code>eb5</code></td>
+<td>Half bl1, half distilled students</td>
+<td>mixed</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>0.83437</td>
+</tr>
+<tr>
+<td><code>candA</code></td>
+<td>bl1 with seed bags</td>
+<td>labels</td>
+<td>0.83708</td>
+<td>0.83953</td>
+<td>0.83838</td>
+<td>0.83443</td>
+</tr>
+<tr>
+<td><code>candT</code></td>
+<td>Tuned XGBoost in the main slot</td>
+<td>labels</td>
+<td>0.83706</td>
+<td>0.83949</td>
+<td>0.83839</td>
+<td>0.83451</td>
+</tr>
+<tr>
+<td><code>candTB</code></td>
+<td>Half candT, half distilled seed bags</td>
+<td>mixed</td>
+<td>0.83729</td>
+<td>0.83983</td>
+<td>0.83863</td>
+<td>0.83454</td>
+</tr>
+<tr>
+<td><code>candTB_novec</code></td>
+<td>Raw vector dimensions dropped</td>
+<td>mixed</td>
+<td>0.83741</td>
+<td>0.83994</td>
+<td>0.83877</td>
+<td>0.83459</td>
+</tr>
+<tr>
+<td><code>candW</code></td>
+<td>Blend weights fitted on 27 Oct</td>
+<td>mixed</td>
+<td>0.83767</td>
+<td>0.84005</td>
+<td>0.83893</td>
+<td>0.83468</td>
+</tr>
+<tr>
+<td><code>candWH</code></td>
+<td>HistGBM seed bag added</td>
+<td>mixed</td>
+<td>0.83780</td>
+<td>0.84011</td>
+<td>0.83904</td>
+<td>0.83474</td>
+</tr>
+<tr>
+<td><code>candWHL</code></td>
+<td>Per-row log-odds blend replaces test ranks</td>
+<td>mixed</td>
+<td>same</td>
+<td>same</td>
+<td>same</td>
+<td>0.83474</td>
+</tr>
+<tr>
+<td><code>candWHA_tl2h</code></td>
+<td>AutoGluon stack added (partial, 2 h refit)</td>
+<td>mixed</td>
+<td>0.83790</td>
+<td>0.84017</td>
+<td>0.83910</td>
+<td>0.83481</td>
+</tr>
+<tr>
+<td><code>candWHA</code></td>
+<td>AutoGluon stack added (full)</td>
+<td>mixed</td>
+<td>same</td>
+<td>same</td>
+<td>same</td>
+<td>0.83483</td>
+</tr>
+</tbody>
+</table>
+<p><img src="fig_progress.png" alt="Public score by submission and validation AUC by fold"></p>
+<p><em>Figure 2. Left: public score of each submitted file (filled: labels only; open: includes distilled members; cross: the withdrawn leaky-teacher file). Right: validation AUC of the same sequence of blends on the three folds.</em></p>
+<p><strong>Table 6. Gain of each step: AUC difference in units of 0.0001, with 95% interval from the request-level bootstrap.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>27 Oct</th>
+<th>28 Oct</th>
+<th>Gap fold</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Seed bags (bl1 to candA)</td>
+<td>+2.0 [+0.9, +3.1]</td>
+<td>+1.8 [+0.6, +3.2]</td>
+<td>+3.1 [+1.6, +4.5]</td>
+</tr>
+<tr>
+<td>Tuned XGBoost (candA to candT)</td>
+<td>-0.2 [-1.0, +0.8]</td>
+<td>-0.4 [-1.2, +0.7]</td>
+<td>+0.1 [-0.9, +1.0]</td>
+</tr>
+<tr>
+<td>Distilled half added (candT to candTB)</td>
+<td>+2.2 [+1.2, +3.2]</td>
+<td>+3.4 [+2.1, +4.5]</td>
+<td>+2.3 [+1.2, +3.4]</td>
+</tr>
+<tr>
+<td>Raw vector dimensions dropped</td>
+<td>+1.3 [+0.8, +1.7]</td>
+<td>+1.1 [+0.6, +1.6]</td>
+<td>+1.4 [+0.9, +2.0]</td>
+</tr>
+<tr>
+<td>Weights fitted on 27 Oct</td>
+<td>+2.5 [+1.7, +3.3]</td>
+<td>+1.2 [+0.3, +2.2]</td>
+<td>+1.7 [+0.8, +2.8]</td>
+</tr>
+<tr>
+<td>HistGBM added</td>
+<td>+1.4 [+0.5, +2.1]</td>
+<td>+0.5 [-0.2, +1.4]</td>
+<td>+1.1 [+0.3, +2.0]</td>
+</tr>
+<tr>
+<td>AutoGluon stack added</td>
+<td>+1.0 [+0.3, +1.7]</td>
+<td>+0.6 [-0.1, +1.2]</td>
+<td>+0.6 [-0.1, +1.3]</td>
+</tr>
+<tr>
+<td><strong>Total, bl1 to candWHA</strong></td>
+<td>+10.3 [+8.3, +12.3]</td>
+<td>+8.2 [+6.2, +10.9]</td>
+<td>+10.3 [+8.0, +12.8]</td>
+</tr>
+</tbody>
+</table>
+<p>The tuned XGBoost did not move the blend on validation: its single-model gain of +0.0001 to +0.0003 was within seed spread. It stayed because the later steps were measured on top of it. HistGBM clears zero on 27 Oct and the gap fold and touches zero on 28 Oct. The AutoGluon stack touches zero on both forward folds here; it had cleared them when measured against <code>candW</code>. Both were built on that near-miss evidence. The public score moved the same way (+0.00006 and +0.00009), which is within public-split noise.</p>
+<p><strong>Table 7. Segments and lockbox for the three reference blends.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Blend</th>
+<th>Seen post, 28 Oct</th>
+<th>Unseen post, 28 Oct</th>
+<th>Seen post, gap</th>
+<th>Unseen post, gap</th>
+<th>Lockbox, 28 Oct</th>
+<th>Lockbox, gap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bl1</code></td>
+<td>0.84055</td>
+<td>0.82543</td>
+<td>0.84077</td>
+<td>0.82532</td>
+<td>0.83971</td>
+<td>0.83824</td>
+</tr>
+<tr>
+<td><code>candT</code></td>
+<td>0.84069</td>
+<td>0.82558</td>
+<td>0.84111</td>
+<td>0.82557</td>
+<td>0.84027</td>
+<td>0.83862</td>
+</tr>
+<tr>
+<td><code>candWHA</code></td>
+<td>0.84129</td>
+<td>0.82696</td>
+<td>0.84167</td>
+<td>0.82683</td>
+<td>0.84078</td>
+<td>0.83920</td>
+</tr>
+</tbody>
+</table>
+<h2>8. What each member contributes</h2>
+<p><img src="fig_contrib.png" alt="Member rank correlations and leave-one-out losses"></p>
+<p><em>Figure 3. Left: Spearman correlation between member seed bags on 28 Oct. Right: AUC lost when one member is removed and the remaining weights are rescaled (95% interval).</em></p>
+<p>The members agree closely (rank correlation 0.97-0.999), which is why each new member adds little. HistGBM and the AutoGluon stack give the largest leave-one-out losses, around 0.0001. The depth-10 distilled XGBoost is almost a copy of the depth-8 one (0.999) and contributes nothing measurable at its 0.05 weight.</p>
+<h2>9. Experiments that did not hold</h2>
+<p><img src="fig_experiments.png" alt="Kept and rejected experiments with intervals"></p>
+<p><em>Figure 4. AUC change on the 28 Oct fold with 95% interval, as recorded when each decision was made. Left: changes measured inside the blend of the time. Right: feature and model ideas measured against a single XGBoost or the blend. Filled points were kept.</em></p>
+<p><strong>Table 8. Other rejected ideas: AUC change (27 Oct / 28 Oct where two numbers are given).</strong></p>
+<table>
+<thead>
+<tr>
+<th>Idea</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Recency weighting (three half-lives; last 48 h only)</td>
+<td>none beats uniform weights on both folds</td>
+</tr>
+<tr>
+<td>Cohort watch rates (k-means) + 356 vector interactions</td>
+<td>-0.00057 / +0.00003</td>
+</tr>
+<tr>
+<td>Collaborative-filtering embeddings (post, creator)</td>
+<td>0.00000 / -0.00013</td>
+</tr>
+<tr>
+<td>Cold-creator specialist model</td>
+<td>0.0000 to -0.0011 across mixing weights</td>
+</tr>
+<tr>
+<td>Chronos-2 forecast of each post's hourly watch rate</td>
+<td>0.83879 against 0.83883</td>
+</tr>
+<tr>
+<td>TabM, TabR, feature-token Transformer as members</td>
+<td>at most +0.00007 in the blend</td>
+</tr>
+<tr>
+<td>Two-tower network, hard and distilled</td>
+<td>fitted weight 0</td>
+</tr>
+<tr>
+<td>CatBoost member without raw ids</td>
+<td>+0.00004 mean over folds (below the bar)</td>
+</tr>
+<tr>
+<td>CatBoost member with raw ids as categories</td>
+<td>-0.00010 to -0.00018</td>
+</tr>
+<tr>
+<td>Pairwise ranking objective for trees</td>
+<td>0.0006-0.0013 below log-loss</td>
+</tr>
+<tr>
+<td>Regression on teacher log-odds</td>
+<td>-0.0005 to -0.0010</td>
+</tr>
+<tr>
+<td>Hiding post history on 10% or 25% of training rows</td>
+<td>0.00000 on all folds</td>
+</tr>
+<tr>
+<td>PCA of vectors, top-300 selection, leaf-wise trees, class weight</td>
+<td>-0.00003 to +0.00003</td>
+</tr>
+<tr>
+<td>Dropping the 15 / 30 / 60 most drifting columns</td>
+<td>within seed noise</td>
+</tr>
+<tr>
+<td>Training weights from a train-vs-test classifier</td>
+<td>-0.0004 to -0.0015</td>
+</tr>
+<tr>
+<td>Network with a within-request listwise loss</td>
+<td>-0.005 from the listwise term</td>
+</tr>
+</tbody>
+</table>
+<p>Leaks found and removed along the way, each caught by a validation gain too large to be real or by a public score that did not follow:</p>
+<ul>
+<li>The user id code is a frequency rank, i.e. a rows-per-user count: validation 0.86658, public 0.81225. Removed from every model.</li>
+<li>A count of unseen-id codes used a vocabulary built over all training days and acted as a proxy for request size on the validation day (+0.024 single model). Rejected; the leak-free version adds 0.00000.</li>
+<li>Leave-one-group-out target encodings let trees decode the row's own label (validation 0.77, best round 0). Replaced by 5-fold out-of-fold statistics, which then added nothing.</li>
+<li>Teacher folds that included the validation day (Section 6).</li>
+</ul>
+<h2>10. What limits a row-only score</h2>
+<p><img src="fig_limits.png" alt="Learning curve and watch rate by request size"></p>
+<p><em>Figure 5. Left: validation AUC against training rows for three feature sets (tuned XGBoost, 28 Oct). Right: watch rate by the number of rows in the request on 28 Oct.</em></p>
+<p>A request carries roughly the same number of watches whatever its size, so the watch rate of a row falls from 14.8% in single-row requests to 0.13% in requests of 20-49 rows. Request size is a cross-row count and is not available to an eligible model. A pairwise error analysis on 28 Oct shows the consequence: the row-only blend orders 84.0% of watched/unwatched pairs correctly; 63% of its wrong pairs put a watched row from a smaller request below an unwatched row from a larger one; 40% of its wrong pairs are fixed by request size alone; and 43% are wrong for every model we have, cross-row ones included. Estimating request size from the row's own features reaches R2 0.32 and adds nothing, because the trees already use that part. The search for a recoverable row-only error block found none.</p>
+<p>The learning curve is still rising at the full training size (+0.0018 for the last doubling), so the remaining row-only gains would come from more training rows rather than new features.</p>
+<h2>11. Reproduce</h2>
+<p><code>report/metrics.py</code> recomputes every validation number in this report from the saved fold predictions (project root, with the competition data present) and writes <code>report/data/metrics.json</code>. <code>report/report.py</code> builds the figures, <code>report.md</code>, <code>report.html</code> and <code>report.pdf</code> from the files in <code>report/data/</code> alone. The training scripts for the base pipeline are in <code>pipeline/</code> of this repository.</p></body></html>

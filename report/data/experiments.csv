@@ -1,0 +1,19 @@
+panel,name,d28,lo28,hi28,verdict
+blend,"3-seed bag in the XGBoost slot",0.00017,0.00009,0.00025,kept
+blend,"Distilled half added",0.00027,0.00017,0.00038,kept
+blend,"Raw vector dimensions dropped",0.00011,0.00006,0.00016,kept
+blend,"Blend weights fitted on 27 Oct",0.00012,0.00003,0.00022,kept
+blend,"HistGBM 3-seed bag added",0.00005,-0.00003,0.00014,kept
+blend,"AutoGluon stack added",0.00006,-0.00000,0.00012,kept
+blend,"Larger member pool, weights refitted",0.00000,-0.00003,0.00004,rejected
+blend,"6-seed bag instead of 3",0.00003,-0.00002,0.00007,rejected
+blend,"Supervised Transformer member",0.00003,-0.00001,0.00006,rejected
+blend,"Distilled XGBoost without raw vectors",-0.00004,-0.00008,0.00001,rejected
+blend,"Distilled XGBoost d10 without raw vectors",0.00000,-0.00003,0.00003,rejected
+blend,"Distilled TabM in the MLP slot",-0.00001,-0.00005,0.00003,rejected
+blend,"Row estimates of cross-row signals",0.00001,-0.00004,0.00006,rejected
+single,"Pseudo-labels from later rows",0.00020,-0.00014,0.00064,rejected
+single,"Out-of-fold id statistics",-0.00006,-0.00037,0.00023,rejected
+single,"User x creator affinity",-0.00022,-0.00046,0.00002,rejected
+single,"Hard-pair residual learner",-0.00025,-0.00037,-0.00013,rejected
+single,"Native categorical ids",-0.00080,-0.00112,-0.00051,rejected

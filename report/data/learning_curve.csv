@@ -1,0 +1,31 @@
+fraction,train_rows,features,auc
+0.0625,57407,base (raw+sim+te),0.83016
+0.0625,57407,raw only,0.82254
+0.0625,57407,raw+sim (no te),0.82995
+0.0625,57407,raw+te (no sim),0.82187
+0.0625,57407,base + raw vectors,0.8291
+0.0625,57407,base + row estimates of cross-row signals,0.83039
+0.125,116658,base (raw+sim+te),0.83354
+0.125,116658,raw only,0.82645
+0.125,116658,raw+sim (no te),0.83362
+0.125,116658,raw+te (no sim),0.82646
+0.125,116658,base + raw vectors,0.83287
+0.125,116658,base + row estimates of cross-row signals,0.83407
+0.25,234897,base (raw+sim+te),0.83587
+0.25,234897,raw only,0.82884
+0.25,234897,raw+sim (no te),0.83603
+0.25,234897,raw+te (no sim),0.82887
+0.25,234897,base + raw vectors,0.83552
+0.25,234897,base + row estimates of cross-row signals,0.8361
+0.5,471285,base (raw+sim+te),0.83681
+0.5,471285,raw only,0.83089
+0.5,471285,raw+sim (no te),0.8372
+0.5,471285,raw+te (no sim),0.83034
+0.5,471285,base + raw vectors,0.8374
+0.5,471285,base + row estimates of cross-row signals,0.83749
+1.0,939487,base (raw+sim+te),0.83864
+1.0,939487,raw only,0.83169
+1.0,939487,raw+sim (no te),0.83876
+1.0,939487,raw+te (no sim),0.83135
+1.0,939487,base + raw vectors,0.83807
+1.0,939487,base + row estimates of cross-row signals,0.83889
