@@ -1,0 +1,7 @@
+date,file,content,validation,public
+2026-11-13,xr1,"XGBoost + request and user counts",0.88852,0.88447
+2026-11-13,xrb1,"Blend of three XGBoost models",0.88943,0.88560
+2026-11-13,xrb2,"Five XGBoost models + request re-rankers",0.89006,0.88641
+2026-11-13,xrb3,"Post-counter models + request re-rankers",0.89200,0.88794
+2026-11-14,xrb4,"xrb3 at 70% + ExcelFormer at 30%",+0.00036 over xrb3,0.88818
+2026-11-17,xrb5,"xrb4 with a 3-seed bag in the main slot",+0.00015 over xrb4,0.88831

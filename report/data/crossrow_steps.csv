@@ -1,0 +1,8 @@
+step,auc28
+"Row features only",0.83883
+"+ request and user counts, within-request ranks",0.88852
+"+ user timeline gaps, neighbouring requests",0.88897
+"+ change of user counters between requests",0.88933
+"+ change of post counters between appearances",0.89055
+"+ screened post-counter lags and rates",0.89135
+"Same model, 3-seed bag",0.89205
