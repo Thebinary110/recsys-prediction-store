@@ -1,6 +1,6 @@
 # Trained model artifacts
 
-Model files are kept on the training machine, not in this repository. This list gives every saved model file with its size and MD5 checksum.
+Every saved model file is in [`models/`](models/), one folder per run (`runs/<run>/...` on the training machine = `models/<run>/...` here). This list gives each file with its size and MD5 checksum.
 
 - **Saved:** LightGBM models (`model.txt`, one per run) and the ExcelFormer network of the cross-row blend (`runs/xf1f/model_full.pt`).
 - **Not saved:** XGBoost, HistGBM, MLP, AutoGluon and re-ranker models. Their scripts wrote fold predictions (`runs/<run>/val_pred.npy`) and test predictions (`runs/<run>/test_pred.npy`, `subs/*.csv`) only. These members are reproduced by refitting with the scripts in `code/`; seeds and round counts are in each run's `log.txt`.
