@@ -4,7 +4,7 @@ Every saved model file is in [`models/`](models/), one folder per run (`runs/<ru
 
 - **Saved:** LightGBM models (`model.txt`, one per run) and the ExcelFormer network of the cross-row blend (`runs/xf1f/model_full.pt`).
 - **Not saved:** XGBoost, HistGBM, MLP, AutoGluon and re-ranker models. Their scripts wrote fold predictions (`runs/<run>/val_pred.npy`) and test predictions (`runs/<run>/test_pred.npy`, `subs/*.csv`) only. These members are reproduced by refitting with the scripts in `code/`; seeds and round counts are in each run's `log.txt`.
-- Prediction files and competition data are not in this repository.
+- Competition data is not in this repository. The only prediction file is `eb3.csv` (see the README).
 
 | File | Size (MB) | MD5 |
 |---|---|---|
